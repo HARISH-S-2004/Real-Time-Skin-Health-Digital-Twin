@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Connection Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #0f0f1e;
+            color: #fff;
+        }
+
+        .test {
+            background: #1a1a2e;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+
+        .success {
+            border-left: 4px solid #10b981;
+        }
+
+        .error {
+            border-left: 4px solid #ef4444;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🧪 API Connection Test</h1>
+
+    <div id="results"></div>
+
+    <button onclick="runTests()">Run Tests</button>
+
+    <script>
+        async function runTests() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<p>Running tests...</p>';
+
+            const tests = [
+                {
+                    name: 'Backend Health Check',
+                    url: 'http://localhost:8000/health',
+                    method: 'GET'
+                },
+                {
+                    name: 'API Products List',
+                    url: '/api/products',
+                    method: 'GET'
+                },
+                {
+                    name: 'API Medicine List',
+                    url: '/api/medicine',
+                    method: 'GET'
+                },
+                {
+                    name: 'Auth Register (New User)',
+                    url: '/api/auth/register',
+                    method: 'POST',
+                    body: {
+                        name: 'Test User',
+                        email: `test${Date.now()}@example.com`,
+                        password: 'test12345678'
+                    }
+                }
+            ];
+
+            let html = '';
+
+            for (const test of tests) {
+                try {
+                    const options = {
+                        method: test.method,
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    };
+
+                    if (test.body) {
+                        options.body = JSON.stringify(test.body);
+                    }
+
+                    const response = await fetch(test.url, options);
+                    const data = await response.json();
+
+                    html += `
+                        <div class="test ${response.ok ? 'success' : 'error'}">
+                            <h3>${response.ok ? '✅' : '❌'} ${test.name}</h3>
+                            <p><strong>Status:</strong> ${response.status} ${response.statusText}</p>
+                            <p><strong>Response:</strong></p>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                } catch (error) {
+                    html += `
+                        <div class="test error">
+                            <h3>❌ ${test.name}</h3>
+                            <p><strong>Error:</strong> ${error.message}</p>
+                        </div>
+                    `;
+                }
+            }
+
+            results.innerHTML = html;
+        }
+
+        // Auto-run on load
+        window.addEventListener('load', runTests);
+    </script>
+</body>
+
+</html>

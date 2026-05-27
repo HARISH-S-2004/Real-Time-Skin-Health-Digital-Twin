@@ -1,0 +1,3 @@
+# Placeholder for splash screen
+# In production, replace with actual 1080x1920 PNG splash image
+# Expo will auto-generate this during build if missing

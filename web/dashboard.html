@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skin Health Digital Twin - Dashboard</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- Leaflet for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Three.js for 3D Models (v0.126.0 for broad compatibility) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+
+    <!-- 3D Face Viewer -->
+    <script src="js/face-viewer-3d.js?v=11"></script>
+
+    <!-- Report Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- Theme Manager -->
+    <script src="js/theme-manager.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-main: #0F1117;
+            --bg-card: #1A1D2E;
+            --bg-sidebar: #16171F;
+            --accent-primary: #667EEA;
+            --accent-secondary: #764BA2;
+            --accent-pink: #EC4899;
+            --accent-blue: #3B82F6;
+            --accent-purple: #8B5CF6;
+            --accent-orange: #F59E0B;
+            --text-primary: #FFFFFF;
+            --text-secondary: #94A3B8;
+            --text-muted: #64748B;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --success: #10B981;
+            --warning: #FBBF24;
+            --error: #EF4444;
+        }
+
+        [data-theme="light"] {
+            --bg-main: #eff6ff;
+            /* Lighter blue-ish tint for premium feel */
+            --bg-card: #FFFFFF;
+            --bg-sidebar: #FFFFFF;
+            --accent-primary: #3B82F6;
+            --accent-secondary: #8B5CF6;
+            --accent-pink: #EC4899;
+            --accent-blue: #3B82F6;
+            --accent-purple: #8B5CF6;
+            --accent-orange: #F59E0B;
+            --text-primary: #1E293B;
+            --text-secondary: #475569;
+            --text-muted: #94A3B8;
+            --border-color: #E2E8F0;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        [data-theme="dark"] .glass-panel {
+            background: rgba(26, 29, 46, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 280px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            padding: 2rem 1.5rem;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            padding: 0 0.5rem;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+        .logo-text h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .logo-text p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.875rem 1rem;
+            border-radius: 12px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            margin-bottom: 0.5rem;
+            transition: all 0.2s;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+            font-size: 0.938rem;
+            font-weight: 500;
+        }
+
+        .nav-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+            color: var(--accent-primary);
+            transform: translateX(4px);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+            color: var(--accent-primary);
+            font-weight: 600;
+        }
+
+        .nav-icon {
+            width: 22px;
+            height: 22px;
+        }
+
+        .user-section {
+            position: absolute;
+            bottom: 2rem;
+            left: 1.5rem;
+            right: 1.5rem;
+            padding: 1rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-pink));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            flex-shrink: 0;
+            overflow: hidden;
+            object-fit: cover;
+        }
+
+        .user-details h4 {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .user-details p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .logout-btn {
+            width: 100%;
+            padding: 0.625rem;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 280px;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .page-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .breadcrumb {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .action-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-secondary);
+        }
+
+        .action-btn:hover {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .action-btn.theme-toggle svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+
+            .stats-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+                gap: 1.5rem;
+                margin-bottom: 2rem;
+            }
+
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1.75rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--gradient-from), var(--gradient-to));
+        }
+
+        .stat-card.purple {
+            --gradient-from: #667EEA;
+            --gradient-to: #764BA2;
+        }
+
+        .stat-card.pink {
+            --gradient-from: #EC4899;
+            --gradient-to: #F43F5E;
+        }
+
+        .stat-card.blue {
+            --gradient-from: #3B82F6;
+            --gradient-to: #60A5FA;
+        }
+
+        .stat-card.orange {
+            --gradient-from: #F59E0B;
+            --gradient-to: #FBBF24;
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--gradient-from), var(--gradient-to));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .stat-change {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.375rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 1rem;
+        }
+
+        .stat-change.up {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+
+        .stat-change.down {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--error);
+        }
+
+        /* Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1.75rem;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .chart-filters {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 0.813rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn.active {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: white;
+        }
+
+        /* Content Sections */
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Upload Area */
+        .upload-area {
+            border: 2px dashed var(--border-color);
+            border-radius: 16px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent-primary);
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .upload-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 1rem;
+            color: var(--text-muted);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.875rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.938rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--bg-main);
+        }
+
+        /* Hide/Show theme icons */
+        [data-theme="light"] .moon-icon {
+            display: block;
+        }
+
+        [data-theme="light"] .sun-icon {
+            display: none;
+        }
+
+        [data-theme="dark"] .moon-icon {
+            display: none;
+        }
+
+        [data-theme="dark"] .sun-icon {
+            display: block;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+            <div class="logo-icon" style="
+                width: 48px; 
+                height: 48px; 
+                background: #FFFFFF; 
+                border-radius: 12px; 
+                display: flex; 
+                align-items: center; 
+                justify-content: center; 
+                font-size: 1.75rem; 
+                box-shadow: 0 8px 16px -4px rgba(37, 99, 235, 0.3);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                color: white;
+            ">
+                <img src="images/glow.png" alt="Glow Logo"
+                    style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">
+            </div>
+            <div class="logo-text">
+                <h2 style="
+                    font-size: 1.25rem; 
+                    font-weight: 800; 
+                    background: linear-gradient(to right, var(--text-primary), var(--accent-primary)); 
+                    -webkit-background-clip: text; 
+                    background-clip: text;
+                    -webkit-text-fill-color: transparent; 
+                    line-height: 1.1;
+                    margin: 0;
+                    letter-spacing: -0.5px;
+                ">Skin Health</h2>
+                <p style="
+                    font-size: 0.7rem; 
+                    color: var(--text-secondary); 
+                    font-weight: 600; 
+                    letter-spacing: 2px; 
+                    text-transform: uppercase; 
+                    margin: 2px 0 0 0;
+                    opacity: 0.8;
+                ">Digital Twin</p>
+            </div>
+        </div>
+
+        <nav>
+            <button class="nav-item active" data-section="overview">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                </svg>
+                <span>Overview</span>
+            </button>
+
+            <button class="nav-item" data-section="scan">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>3D Face Scan</span>
+            </button>
+
+            <button class="nav-item" data-section="products">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                </svg>
+                <span>Products</span>
+            </button>
+
+            <button class="nav-item" data-section="medicine">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                </svg>
+                <span>Medicine Guide</span>
+            </button>
+
+            <button class="nav-item" data-section="colors">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                </svg>
+                <span>Color Palette</span>
+            </button>
+
+            <button class="nav-item" data-section="specialists">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                <span>Find Specialists</span>
+            </button>
+
+            <button class="nav-item" data-section="history">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>History</span>
+            </button>
+            <!-- Settings Button (Moved to Top Right) -->
+        </nav>
+
+        <div class="user-section">
+            <div class="user-info">
+                <div class="user-avatar">U</div>
+                <div class="user-details">
+                    <h4>User</h4>
+                    <p>user@example.com</p>
+                </div>
+            </div>
+            <button class="logout-btn" id="logoutBtn" onclick="logout()">Logout</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="top-bar">
+            <div class="page-header">
+                <h1 id="pageTitle">Dashboard Overview</h1>
+                <div class="breadcrumb">
+                    <span>Home</span> › <span id="breadcrumbPage">Overview</span>
+                </div>
+            </div>
+
+            <div class="top-actions">
+                <button class="action-btn theme-toggle" onclick="toggleTheme()">
+                    <svg class="moon-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                    <svg class="sun-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                </button>
+                <button class="action-btn">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                </button>
+                <button class="action-btn" onclick="navigateToSection('settings')">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Overview Section -->
+        <div id="overview-section" class="section active">
+
+            <!-- Welcome Banner (Hero) -->
+            <div class="card glass-panel"
+                style="background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); color: white; border: none; overflow: hidden; position: relative; padding: 2.5rem; margin-bottom: 2rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);">
+                <div style="position: relative; z-index: 10;">
+                    <h2 id="welcomeMessage" style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">Welcome
+                        back, User! 👋</h2>
+                    <p style="font-size: 1.1rem; opacity: 0.9; max-width: 600px; margin-bottom: 2rem;">Your skin health
+                        has improved by 5% this week. Keep up the great routine!</p>
+                    <div style="display: flex; gap: 1rem;">
+                        <button class="btn" onclick="navigateToSection('scan')"
+                            style="background: white; color: var(--accent-primary); display: flex; align-items: center; gap: 0.5rem;">
+                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z">
+                                </path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                            Start New Scan
+                        </button>
+                        <button class="btn" onclick="navigateToSection('products')"
+                            style="background: rgba(255,255,255,0.2); color: white; backdrop-filter: blur(5px); display: flex; align-items: center; gap: 0.5rem;">
+                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                            </svg>
+                            View Recommendations
+                        </button>
+                    </div>
+                </div>
+                <!-- Decorative Circles -->
+                <div
+                    style="position: absolute; top: -50px; right: -50px; width: 300px; height: 300px; background: rgba(255,255,255,0.1); border-radius: 50%;">
+                </div>
+                <div
+                    style="position: absolute; bottom: -30px; right: 100px; width: 150px; height: 150px; background: rgba(255,255,255,0.1); border-radius: 50%;">
+                </div>
+            </div>
+
+            <!-- Detailed Skin Analysis Metrics -->
+            <div id="deep-skin-analysis-card" class="card" style="margin-top: 2rem;">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+                    <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <h3 class="card-title" style="margin-bottom: 0;">Deep Skin Analysis 🔬</h3>
+                                <span
+                                    style="display: none; align-items: center; gap: 4px; background: rgba(59, 130, 246, 0.1); color: var(--accent-blue); padding: 2px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; border: 1px solid rgba(59, 130, 246, 0.2);">
+                                    <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                    </svg>
+                                    Total Scans: <span id="total-scans-count">0</span>
+                                    <button onclick="resetScanHistory()" title="Reset History"
+                                        style="background: none; border: none; color: var(--error); cursor: pointer; display: flex; align-items: center; padding: 2px; border-radius: 4px; transition: all 0.2s;"
+                                        onmouseover="this.style.background='rgba(239, 68, 68, 0.1)'"
+                                        onmouseout="this.style.background='none'">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </span>
+                            </div>
+                            <p class="card-subtitle">Detailed breakdown of your skin metrics</p>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="navigateToSection('scan')">Refresh Analysis</button>
+                </div>
+
+                <!-- Analysis Results View (hidden by default if no scan) -->
+                <div id="analysis-results-container" class="hidden">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem;">
+                        <!-- Group 1: Blemishes -->
+                        <div
+                            style="background: rgba(255,255,255,0.03); padding: 1.5rem; border-radius: 16px; border: 1px solid var(--border-color);">
+                            <h4
+                                style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 700;">
+                                Blemishes & Spots</h4>
+                            <div style="margin-bottom: 1.5rem;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                    <span style="font-size: 0.9rem;">Active Pimples</span>
+                                    <span id="metric-pimples" style="font-weight: 700; color: var(--error);">0</span>
+                                </div>
+                                <div style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px;">
+                                    <div id="bar-pimples"
+                                        style="width: 0%; height: 100%; background: var(--error); border-radius: 3px;">
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="margin-bottom: 1.5rem;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                    <span style="font-size: 0.9rem;">Dark Spots</span>
+                                    <span id="metric-darkspots"
+                                        style="font-weight: 700; color: var(--warning);">0</span>
+                                </div>
+                                <div style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px;">
+                                    <div id="bar-darkspots"
+                                        style="width: 0%; height: 100%; background: var(--warning); border-radius: 3px;">
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                    <span style="font-size: 0.9rem;">Scars</span>
+                                    <span id="metric-scars" style="font-weight: 700;">0</span>
+                                </div>
+                                <div style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px;">
+                                    <div id="bar-scars"
+                                        style="width: 0%; height: 100%; background: var(--text-secondary); border-radius: 3px;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Group 2: Texture & Age -->
+                        <div
+                            style="background: rgba(255,255,255,0.03); padding: 1.5rem; border-radius: 16px; border: 1px solid var(--border-color);">
+                            <h4
+                                style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 700;">
+                                Structure & Age</h4>
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                                <span style="font-size: 0.9rem;">Skin Type</span>
+                                <span id="metric-skintype"
+                                    style="background: rgba(59, 130, 246, 0.2); color: var(--accent-blue); padding: 4px 12px; border-radius: 12px; font-size: 0.85rem; font-weight: 600;">Detecting...</span>
+                            </div>
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                                <span style="font-size: 0.9rem;">Real Age</span>
+                                <span id="metric-realage" style="font-weight: 700;">--</span>
+                            </div>
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                                <span style="font-size: 0.9rem;">Skin Age</span>
+                                <span id="metric-skinage" style="font-weight: 700; color: var(--success);">--</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.9rem;">Open Pores</span>
+                                <span id="metric-pores" style="color: var(--warning); font-weight: 600;">--</span>
+                            </div>
+                        </div>
+
+                        <!-- Group 3: Tone & Conditions -->
+                        <div
+                            style="background: rgba(255,255,255,0.03); padding: 1.5rem; border-radius: 16px; border: 1px solid var(--border-color);">
+                            <h4
+                                style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 700;">
+                                Tone & Conditions</h4>
+                            <div style="margin-bottom: 1.5rem;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                    <span style="font-size: 0.9rem;">Pigmentation Area</span>
+                                    <span id="metric-pigment" style="font-weight: 700;">0%</span>
+                                </div>
+                                <div style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px;">
+                                    <div id="bar-pigment"
+                                        style="width: 0%; height: 100%; background: var(--accent-pink); border-radius: 3px;">
+                                    </div>
+                                </div>
+                            </div>
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                                <span style="font-size: 0.9rem;">Dark Circles</span>
+                                <span id="metric-circles"
+                                    style="color: var(--text-primary); font-weight: 600;">--</span>
+                            </div>
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                                <span style="font-size: 0.9rem;">Melasma</span>
+                                <span id="metric-melasma" style="color: var(--success); font-weight: 600;">--</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.9rem;">Wrinkles</span>
+                                <span id="metric-wrinkles" style="color: var(--success); font-weight: 600;">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scan Required View (shown for new users) -->
+                <div id="analysis-scan-required" style="text-align: center; padding: 3rem 1rem;">
+                    <div
+                        style="width: 80px; height: 80px; background: rgba(102, 126, 234, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+                        <svg width="40" height="40" fill="none" stroke="var(--accent-primary)" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z">
+                            </path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </div>
+                    <h4 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem;">No Analysis Found</h4>
+                    <p
+                        style="color: var(--text-secondary); margin-bottom: 2rem; max-width: 400px; margin-inline: auto;">
+                        Start your first 3D skin scan to get a detailed breakdown of your skin health metrics.</p>
+                    <button class="btn btn-primary" onclick="navigateToSection('scan')">Start Your First Scan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scan Section -->
+        <div id="scan-section" class="section">
+            <div class="card">
+                <h3 class="card-title">3D Face Scan Analysis 📸</h3>
+                <p class="card-subtitle">Upload your photo for AI-powered skin analysis</p>
+                <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                    <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                    <h4 style="margin-bottom: 0.5rem;">Click to upload or drag and drop</h4>
+                    <p style="color: var(--text-muted); font-size: 0.875rem;">PNG, JPG or JPEG (max. 10MB)</p>
+                </div>
+                <input type="file" id="fileInput" class="hidden" accept="image/*">
+            </div>
+
+            <div class="card" style="margin-top: 1.5rem;">
+                <h4 style="margin-bottom: 1rem;">How it works:</h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                    <div style="text-align: center;">
+                        <div
+                            style="width: 60px; height: 60px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; color: white; font-weight: 700; font-size: 1.5rem;">
+                            1</div>
+                        <h5 style="margin-bottom: 0.5rem;">Upload Photo</h5>
+                        <p style="color: var(--text-secondary); font-size: 0.875rem;">Take or upload a clear face photo
+                        </p>
+                    </div>
+                    <div style="text-align: center;">
+                        <div
+                            style="width: 60px; height: 60px; background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple)); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; color: white; font-weight: 700; font-size: 1.5rem;">
+                            2</div>
+                        <h5 style="margin-bottom: 0.5rem;">AI Analysis</h5>
+                        <p style="color: var(--text-secondary); font-size: 0.875rem;">Our AI analyzes your skin health
+                        </p>
+                    </div>
+                    <div style="text-align: center;">
+                        <div
+                            style="width: 60px; height: 60px; background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; color: white; font-weight: 700; font-size: 1.5rem;">
+                            3</div>
+                        <h5 style="margin-bottom: 0.5rem;">Get Results</h5>
+                        <p style="color: var(--text-secondary); font-size: 0.875rem;">Receive personalized insights</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3D Viewer Container -->
+            <div class="card" style="margin-top: 1.5rem;">
+                <h4 style="margin-bottom: 1rem;">3D Face Analysis Viewer</h4>
+                <div id="face3DViewer"
+                    style="width: 100%; height: 500px; background: var(--bg-main); border-radius: 12px; position: relative; overflow: hidden;">
+                    <div
+                        style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--text-muted); flex-direction: column; gap: 1rem;">
+                        <svg width="64" height="64" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <p>3D face model will appear here after uploading an image</p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; justify-content: center;">
+                    <button class="btn btn-outline" onclick="rotate3DView('front')">Front View</button>
+                    <button class="btn btn-outline" onclick="rotate3DView('side')">Side View</button>
+                    <button class="btn btn-outline" onclick="rotate3DView('top')">Top View</button>
+                    <button class="btn btn-outline" onclick="toggle3DRotation()">Auto Rotate</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Section -->
+        <div id="products-section" class="section">
+            <div style="margin-bottom: 2rem;">
+                <h2
+                    style="font-size: 1.75rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 12px;">
+                    Product Recommendations 🛍️
+                </h2>
+                <p style="color: var(--text-secondary); font-size: 1rem;">Clinically-matched formulations based on your
+                    real-time scan data.</p>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 280px 1fr; gap: 2rem; align-items: start;">
+
+                <!-- Left Sidebar: Clinical Categories -->
+                <aside class="card"
+                    style="position: sticky; top: 100px; padding: 1.5rem; height: fit-content; max-height: calc(100vh - 120px); overflow-y: auto;">
+                    <h3
+                        style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px;">
+                        <svg width="20" height="20" fill="none" stroke="var(--accent-blue)" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                        </svg>
+                        Clinical Filters
+                    </h3>
+
+                    <div id="category-list" style="display: flex; flex-direction: column; gap: 4px;">
+                        <!-- Categories will be rendered as sleek sidebar items -->
+                        <button class="category-sidebar-item active" data-category="Anti-Aging">Anti-Aging</button>
+                        <button class="category-sidebar-item" data-category="Firming">Firming</button>
+                        <button class="category-sidebar-item" data-category="Even Toning">Even Toning</button>
+                        <button class="category-sidebar-item" data-category="Anti-Cellulite">Anti-Cellulite</button>
+                        <button class="category-sidebar-item" data-category="Brightening">Brightening</button>
+                        <button class="category-sidebar-item" data-category="Dark Spot Correction">Dark Spot
+                            Correction</button>
+                        <button class="category-sidebar-item" data-category="Fine Line Treatment">Fine Line
+                            Treatment</button>
+                        <button class="category-sidebar-item" data-category="Hydrating">Hydrating</button>
+                        <button class="category-sidebar-item" data-category="Moisturizing">Moisturizing</button>
+                        <button class="category-sidebar-item" data-category="Soothing">Soothing</button>
+                        <button class="category-sidebar-item" data-category="Wrinkle Treatment">Wrinkle
+                            Treatment</button>
+                        <button class="category-sidebar-item"
+                            data-category="Anti-Inflammatory">Anti-Inflammatory</button>
+                        <button class="category-sidebar-item" data-category="Antioxidant">Antioxidant</button>
+                        <button class="category-sidebar-item" data-category="Blemishes Treatment">Blemishes
+                            Treatment</button>
+                        <button class="category-sidebar-item" data-category="Cleansing">Cleansing</button>
+                        <button class="category-sidebar-item" data-category="Conditioning">Conditioning</button>
+                        <button class="category-sidebar-item" data-category="Eczema Treatment">Eczema Treatment</button>
+                        <button class="category-sidebar-item" data-category="Exfoliating">Exfoliating</button>
+                        <button class="category-sidebar-item" data-category="Hypoallergenic">Hypoallergenic</button>
+                        <button class="category-sidebar-item" data-category="Nourishing">Nourishing</button>
+                        <button class="category-sidebar-item" data-category="Plumping">Plumping</button>
+                        <button class="category-sidebar-item" data-category="Pore Treatment">Pore Treatment</button>
+                        <button class="category-sidebar-item" data-category="Radiant Skin">Radiant Skin</button>
+                        <button class="category-sidebar-item" data-category="Redness Removal">Redness Removal</button>
+                        <button class="category-sidebar-item" data-category="Rejuvenating">Rejuvenating</button>
+                        <button class="category-sidebar-item" data-category="Relieves Itching">Relieves Itching</button>
+                        <button class="category-sidebar-item" data-category="Replenishing">Replenishing</button>
+                        <button class="category-sidebar-item" data-category="Scar Treatment">Scar Treatment</button>
+                        <button class="category-sidebar-item" data-category="Skin Cell Renewal">Skin Cell
+                            Renewal</button>
+                        <button class="category-sidebar-item" data-category="Smoothening">Smoothening</button>
+                        <button class="category-sidebar-item" data-category="Softening">Softening</button>
+                        <button class="category-sidebar-item" data-category="Stretch Mark Treatment">Stretch Mark
+                            Treatment</button>
+                        <button class="category-sidebar-item" data-category="Sunburn Relief">Sunburn Relief</button>
+                        <button class="category-sidebar-item" data-category="Ultra-Violet Protection">Ultra-Violet
+                            Protection</button>
+                    </div>
+
+                    <style>
+                        .category-sidebar-item {
+                            width: 100%;
+                            text-align: left;
+                            padding: 10px 12px;
+                            border: none;
+                            background: transparent;
+                            border-radius: 8px;
+                            color: var(--text-secondary);
+                            font-size: 0.9rem;
+                            font-weight: 500;
+                            cursor: pointer;
+                            transition: all 0.2s;
+                            display: flex;
+                            align-items: center;
+                            justify-content: space-between;
+                        }
+
+                        .category-sidebar-item:hover {
+                            background: rgba(59, 130, 246, 0.05);
+                            color: var(--accent-blue);
+                            padding-left: 16px;
+                        }
+
+                        .category-sidebar-item.active {
+                            background: var(--accent-blue);
+                            color: white;
+                            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+                        }
+
+                        .category-sidebar-item::after {
+                            content: '→';
+                            opacity: 0;
+                            transition: all 0.2s;
+                        }
+
+                        .category-sidebar-item:hover::after {
+                            opacity: 1;
+                        }
+
+                        .category-sidebar-item.active::after {
+                            display: none;
+                        }
+                    </style>
+                </aside>
+
+                <!-- Right Side: Product Grid -->
+                <main>
+                    <div class="card"
+                        style="margin-bottom: 1.5rem; background: linear-gradient(to right, var(--bg-card), rgba(59, 130, 246, 0.05)); border-left: 4px solid var(--accent-blue);">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                            <div>
+                                <h3
+                                    style="font-size: 1.25rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.25rem;">
+                                    Personalized Formulations</h3>
+                                <p style="color: var(--text-secondary); font-size: 0.875rem;">Showing over 20
+                                    dermatologist-approved products for your <strong>Oily / Combo</strong> profile.</p>
+                            </div>
+                            <button class="btn btn-primary btn-sm" onclick="refreshProductPrices(this)"
+                                style="display: flex; align-items: center; gap: 8px; background: var(--accent-blue); border: none;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                                Sync Real-Time Prices
+                            </button>
+                        </div>
+                    </div>
+
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding: 0 0.5rem;">
+                        <p id="current-category-label"
+                            style="font-size: 1.1rem; color: var(--text-primary); font-weight: 600;">
+                            Top Matches for <span style="color: var(--accent-blue);">"Anti-Aging"</span>
+                        </p>
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span
+                                    style="font-size: 0.813rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Sort:</span>
+                                <select id="product-sort" class="form-select"
+                                    style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; cursor: pointer; outline: none;"
+                                    onchange="loadProducts(document.querySelector('.category-sidebar-item.active').dataset.category)">
+                                    <option value="featured">Most Relevant</option>
+                                    <option value="price-low">Price: Low to High</option>
+                                    <option value="price-high">Price: High to Low</option>
+                                    <option value="rating">Top Rated</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="products-grid"
+                        style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.5rem;">
+                        <!-- Scalable Skeleton Loaders -->
+                        <div class="card skeleton" style="height: 400px;"></div>
+                        <div class="card skeleton" style="height: 400px;"></div>
+                        <div class="card skeleton" style="height: 400px;"></div>
+                    </div>
+                </main>
+            </div>
+        </div>
+
+        <!-- Medicine Section -->
+        <div id="medicine-section" class="section">
+            <div class="card"
+                style="background: linear-gradient(135deg, #059669, #10B981); color: white; border: none;">
+                <h3 class="card-title" style="color: white;">Smart Treatment Plan 💊</h3>
+                <p class="card-subtitle" style="color: rgba(255,255,255,0.9);">AI-optimized for your skin biology</p>
+                <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                    <div
+                        style="background: rgba(255,255,255,0.2); padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.875rem;">
+                        <strong>Skin Type:</strong> Oily / Sensitive
+                    </div>
+                    <div
+                        style="background: rgba(255,255,255,0.2); padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.875rem;">
+                        <strong>Concern:</strong> Acne & Pores
+                    </div>
+                </div>
+            </div>
+
+            <!-- Routine Toggle -->
+            <div style="display: flex; gap: 1rem; margin: 1.5rem 0;">
+                <button class="btn btn-primary" style="flex: 1;" onclick="toggleMedicineRoutine('morning')">☀️ Morning
+                    Routine</button>
+                <button class="btn btn-outline" style="flex: 1;" onclick="toggleMedicineRoutine('night')">🌙 Night
+                    Routine</button>
+            </div>
+
+            <!-- Morning Treatments -->
+            <div id="morning-routine" class="routine-view">
+                <div class="card">
+                    <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <span style="width: 8px; height: 8px; background: var(--warning); border-radius: 50%;"></span>
+                        Morning Essentials
+                    </h4>
+
+                    <div
+                        style="display: flex; align-items: start; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                        <div
+                            style="width: 48px; height: 48px; background: rgba(59, 130, 246, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                            <img src="images/cleanser.png"
+                                style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">
+                        </div>
+                        <div style="flex: 1;">
+                            <h5 style="font-weight: 600;">Salicylic Acid Cleanser</h5>
+                            <p style="font-size: 0.813rem; color: var(--text-secondary);">Step 1 • Unclogs pores</p>
+                        </div>
+                    </div>
+
+                    <div
+                        style="display: flex; align-items: start; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                        <div
+                            style="width: 48px; height: 48px; background: rgba(245, 158, 11, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                            <img src="images/vitaminc.png"
+                                style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">
+                        </div>
+                        <div style="flex: 1;">
+                            <h5 style="font-weight: 600;">Vitamin C Serum 15%</h5>
+                            <p style="font-size: 0.813rem; color: var(--text-secondary);">Step 2 • Brightens & Protects
+                            </p>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: start; gap: 1rem;">
+                        <div
+                            style="width: 48px; height: 48px; background: rgba(59, 130, 246, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                            <img src="images/sunscreen.png"
+                                style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">
+                        </div>
+                        <div style="flex: 1;">
+                            <h5 style="font-weight: 600;">SPF 50+ Gel</h5>
+                            <p style="font-size: 0.813rem; color: var(--text-secondary);">Step 3 • Mandatory Protection
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Night Treatments (Hidden by default) -->
+            <div id="night-routine" class="routine-view" style="display: none;">
+                <div class="card">
+                    <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <span
+                            style="width: 8px; height: 8px; background: var(--accent-purple); border-radius: 50%;"></span>
+                        Night Recovery
+                    </h4>
+
+                    <div
+                        style="display: flex; align-items: start; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                        <div
+                            style="width: 48px; height: 48px; background: rgba(59, 130, 246, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                            <img src="images/balm.png"
+                                style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">
+                        </div>
+                        <div style="flex: 1;">
+                            <h5 style="font-weight: 600;">Double Cleanse</h5>
+                            <p style="font-size: 0.813rem; color: var(--text-secondary);">Step 1 • Remove SPF & Oil</p>
+                        </div>
+                    </div>
+
+                    <div
+                        style="display: flex; align-items: start; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                        <div
+                            style="width: 48px; height: 48px; background: rgba(16, 185, 129, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                            <img src="images/tretinoin.png"
+                                style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">
+                        </div>
+                        <div style="flex: 1;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <h5 style="font-weight: 600;">Tretinoin 0.025%</h5>
+                                <span
+                                    style="font-size: 0.75rem; background: var(--bg-main); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">Rx
+                                    Only</span>
+                            </div>
+                            <p style="font-size: 0.813rem; color: var(--text-secondary);">Step 2 • Cell Turnover</p>
+                            <p style="font-size: 0.75rem; color: var(--error); margin-top: 0.25rem;">⚠️ Do not mix with
+                                Vitamin C</p>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: start; gap: 1rem;">
+                        <div
+                            style="width: 48px; height: 48px; background: rgba(59, 130, 246, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                            <img src="images/moisturizer.png"
+                                style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">
+                        </div>
+                        <div style="flex: 1;">
+                            <h5 style="font-weight: 600;">Ceramide Moisturizer</h5>
+                            <p style="font-size: 0.813rem; color: var(--text-secondary);">Step 3 • Repair Barrier</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ingredient Checker -->
+            <div class="card" style="margin-top: 1.5rem;">
+                <h3 class="card-title">Safety Check ⚠️</h3>
+                <p class="card-subtitle">Check if ingredients are safe to mix</p>
+
+                <div style="display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap;">
+                    <select id="ingredient1"
+                        style="flex: 1; padding: 0.75rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-primary);">
+                        <option value="">Select Ingredient A</option>
+                        <option value="retinol">Retinol / Tretinoin</option>
+                        <option value="vitc">Vitamin C</option>
+                        <option value="bha">Salicylic Acid (BHA)</option>
+                        <option value="aha">Glycolic Acid (AHA)</option>
+                        <option value="niacinamide">Niacinamide</option>
+                        <option value="benzoyl">Benzoyl Peroxide</option>
+                    </select>
+
+                    <div style="display: flex; align-items: center; justify-content: center;">+</div>
+
+                    <select id="ingredient2"
+                        style="flex: 1; padding: 0.75rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-primary);">
+                        <option value="">Select Ingredient B</option>
+                        <option value="retinol">Retinol / Tretinoin</option>
+                        <option value="vitc">Vitamin C</option>
+                        <option value="bha">Salicylic Acid (BHA)</option>
+                        <option value="aha">Glycolic Acid (AHA)</option>
+                        <option value="niacinamide">Niacinamide</option>
+                        <option value="benzoyl">Benzoyl Peroxide</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-outline" style="width: 100%; margin-top: 1rem;"
+                    onclick="checkIngredientSafety()">Check Safety</button>
+
+                <div id="safetyResult" style="margin-top: 1rem; display: none;">
+                    <!-- Result will be injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Colors Section -->
+        <div id="colors-section" class="section">
+
+
+            <div
+                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+
+                <!-- Power Colors -->
+                <div class="card">
+                    <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <span style="width: 8px; height: 8px; background: var(--success); border-radius: 50%;"></span>
+                        Power Colors
+                    </h4>
+                    <p style="font-size: 0.813rem; color: var(--text-muted); margin-bottom: 1rem;">Wear these for
+                        confidence & impact.</p>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem;">
+                        <div class="color-swatch" onclick="showColorDetail('Ruby Red', '#E63946', 'Power')"
+                            style="cursor: pointer;">
+                            <div
+                                style="background: #E63946; aspect-ratio: 1; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                            </div>
+                            <p style="font-size: 0.75rem; text-align: center; margin-top: 0.25rem;">Ruby</p>
+                        </div>
+                        <div class="color-swatch" onclick="showColorDetail('Royal Blue', '#2563EB', 'Power')"
+                            style="cursor: pointer;">
+                            <div
+                                style="background: #2563EB; aspect-ratio: 1; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                            </div>
+                            <p style="font-size: 0.75rem; text-align: center; margin-top: 0.25rem;">Royal</p>
+                        </div>
+                        <div class="color-swatch" onclick="showColorDetail('Emerald', '#10B981', 'Power')"
+                            style="cursor: pointer;">
+                            <div
+                                style="background: #10B981; aspect-ratio: 1; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                            </div>
+                            <p style="font-size: 0.75rem; text-align: center; margin-top: 0.25rem;">Emerald</p>
+                        </div>
+                        <div class="color-swatch" onclick="showColorDetail('Pure White', '#FFFFFF', 'Power')"
+                            style="cursor: pointer;">
+                            <div
+                                style="background: #FFFFFF; aspect-ratio: 1; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                            </div>
+                            <p style="font-size: 0.75rem; text-align: center; margin-top: 0.25rem;">White</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Colors to Avoid -->
+                <div class="card">
+                    <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <span style="width: 8px; height: 8px; background: var(--error); border-radius: 50%;"></span>
+                        Colors to Avoid
+                    </h4>
+                    <p style="font-size: 0.813rem; color: var(--text-muted); margin-bottom: 1rem;">These may wash you
+                        out or look dull.</p>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem;">
+                        <div class="color-swatch">
+                            <div style="background: #F59E0B; aspect-ratio: 1; border-radius: 8px; opacity: 0.8;"></div>
+                            <p style="font-size: 0.75rem; text-align: center; margin-top: 0.25rem;">Mustard</p>
+                        </div>
+                        <div class="color-swatch">
+                            <div style="background: #D97706; aspect-ratio: 1; border-radius: 8px; opacity: 0.8;"></div>
+                            <p style="font-size: 0.75rem; text-align: center; margin-top: 0.25rem;">Orange</p>
+                        </div>
+                        <div class="color-swatch">
+                            <div style="background: #FEF3C7; aspect-ratio: 1; border-radius: 8px; opacity: 0.8;"></div>
+                            <p style="font-size: 0.75rem; text-align: center; margin-top: 0.25rem;">Beige</p>
+                        </div>
+                        <div class="color-swatch">
+                            <div style="background: #78350F; aspect-ratio: 1; border-radius: 8px; opacity: 0.8;"></div>
+                            <p style="font-size: 0.75rem; text-align: center; margin-top: 0.25rem;">Brown</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Outfit Checker Tool -->
+            <div class="card" style="margin-top: 1.5rem;">
+                <h3 class="card-title">Outfit Matcher 👔</h3>
+                <p class="card-subtitle">Planning an outfit? Check if a color suits you before you buy.</p>
+
+                <div style="display: flex; gap: 2rem; margin-top: 1.5rem; align-items: center; flex-wrap: wrap;">
+                    <div style="text-align: center;">
+                        <input type="color" id="outfitColorPicker" value="#667EEA"
+                            style="width: 80px; height: 80px; border: none; border-radius: 50%; cursor: pointer; padding: 0; background: none;">
+                        <p style="font-size: 0.875rem; margin-top: 0.5rem; color: var(--text-secondary);">Tap to Pick
+                        </p>
+                    </div>
+
+                    <div style="flex: 1; border-left: 1px solid var(--border-color); padding-left: 2rem;">
+                        <div id="matchResult">
+                            <h4 style="margin-bottom: 0.5rem;">Select a color...</h4>
+                            <p style="color: var(--text-muted); font-size: 0.875rem;">See AI compatibility score
+                                instantly.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Complete Style Guide (New) -->
+            <div class="card" style="margin-top: 1.5rem;">
+                <h3 class="card-title">Complete Style Guide 💃</h3>
+                <p class="card-subtitle">AI-curated beauty recommendations</p>
+
+                <div
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+
+                    <!-- Makeup -->
+                    <div
+                        style="background: rgba(236, 72, 153, 0.1); border: 1px solid var(--accent-pink); border-radius: 12px; padding: 1.25rem;">
+                        <h4
+                            style="color: var(--accent-pink); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                            💄 Makeup
+                        </h4>
+                        <div style="margin-bottom: 1rem;">
+                            <p
+                                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">
+                                Lipstick</p>
+                            <p style="font-size: 0.938rem; margin-top: 0.25rem;">Cool Red, Berry, Plum</p>
+                        </div>
+                        <div>
+                            <p
+                                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">
+                                Blush</p>
+                            <p style="font-size: 0.938rem; margin-top: 0.25rem;">Rosy Pink, Soft Mauve</p>
+                        </div>
+                    </div>
+
+                    <!-- Hair -->
+                    <div
+                        style="background: rgba(59, 130, 246, 0.1); border: 1px solid var(--accent-blue); border-radius: 12px; padding: 1.25rem;">
+                        <h4
+                            style="color: var(--accent-blue); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                            💇‍♀️ Hair Color
+                        </h4>
+                        <div style="margin-bottom: 1rem;">
+                            <p
+                                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">
+                                Best Shades</p>
+                            <p style="font-size: 0.938rem; margin-top: 0.25rem;">Jet Black, Ash Brown, Platinum</p>
+                        </div>
+                        <div>
+                            <p
+                                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">
+                                Avoid</p>
+                            <p style="font-size: 0.938rem; margin-top: 0.25rem;">Golden Blonde, CopperRed</p>
+                        </div>
+                    </div>
+
+                    <!-- Jewelry -->
+                    <div
+                        style="background: rgba(255, 255, 255, 0.1); border: 1px solid var(--text-secondary); border-radius: 12px; padding: 1.25rem;">
+                        <h4 style="color: white; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                            💍 Jewelry
+                        </h4>
+                        <div style="margin-bottom: 1rem;">
+                            <p
+                                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">
+                                Best Metal</p>
+                            <p style="font-size: 0.938rem; margin-top: 0.25rem;">Silver, Platinum, White Gold</p>
+                        </div>
+                        <div>
+                            <p
+                                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">
+                                Gemstones</p>
+                            <p style="font-size: 0.938rem; margin-top: 0.25rem;">Sapphire, Ruby, Diamond</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Specialists Section -->
+        <div id="specialists-section" class="section">
+            <div class="card">
+                <h3 class="card-title">Find Dermatology Specialists 👨‍⚕️</h3>
+                <p class="card-subtitle">Certified dermatologists near you</p>
+            </div>
+
+            <div class="card" style="margin-top: 1.5rem;">
+                <div id="map"
+                    style="height: 400px; border-radius: 12px; background: linear-gradient(135deg, var(--bg-main), var(--bg-card));">
+                </div>
+            </div>
+
+            <div
+                style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+                <div class="card">
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                        <div
+                            style="width: 60px; height: 60px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 50%; flex-shrink: 0;">
+                        </div>
+                        <div>
+                            <h4 style="margin-bottom: 0.25rem;">Dr. Sarah Johnson</h4>
+                            <p style="color: var(--text-secondary); font-size: 0.875rem;">Board Certified Dermatologist
+                            </p>
+                            <p style="color: var(--text-muted); font-size: 0.813rem;">⭐ 4.9 (245 reviews)</p>
+                        </div>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1rem;">📍 2.3 km away •
+                        Next available: Tomorrow</p>
+                    <button class="btn btn-primary w-full">Book Appointment</button>
+                </div>
+
+                <div class="card">
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                        <div
+                            style="width: 60px; height: 60px; background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple)); border-radius: 50%; flex-shrink: 0;">
+                        </div>
+                        <div>
+                            <h4 style="margin-bottom: 0.25rem;">Dr. Michael Chen</h4>
+                            <p style="color: var(--text-secondary); font-size: 0.875rem;">Cosmetic Dermatology
+                                Specialist</p>
+                            <p style="color: var(--text-muted); font-size: 0.813rem;">⭐ 4.8 (189 reviews)</p>
+                        </div>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1rem;">📍 5.1 km away •
+                        Next available: Friday</p>
+                    <button class="btn btn-primary w-full">Book Appointment</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Section -->
+        <div id="history-section" class="section">
+            <div class="card">
+                <h3 class="card-title">Scan History 📊</h3>
+                <p class="card-subtitle">Track your skin health journey over time</p>
+            </div>
+
+            <div class="card" style="margin-top: 1.5rem;">
+                <div
+                    style="border-left: 3px solid var(--accent-primary); padding-left: 1.5rem; position: relative; margin-bottom: 2rem;">
+                    <div
+                        style="position: absolute; left: -9px; top: 0; width: 14px; height: 14px; background: var(--accent-primary); border-radius: 50%; border: 3px solid var(--bg-card);">
+                    </div>
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                        <h4>Face Scan Analysis</h4>
+                        <span style="color: var(--text-muted); font-size: 0.813rem;">2 hours ago</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.75rem;">Health Score:
+                        87/100 (+2 from last scan)</p>
+                    <button class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.875rem;">View
+                        Details</button>
+                </div>
+
+                <div
+                    style="border-left: 3px solid var(--accent-pink); padding-left: 1.5rem; position: relative; margin-bottom: 2rem;">
+                    <div
+                        style="position: absolute; left: -9px; top: 0; width: 14px; height: 14px; background: var(--accent-pink); border-radius: 50%; border: 3px solid var(--bg-card);">
+                    </div>
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                        <h4>Weekly Progress Check</h4>
+                        <span style="color: var(--text-muted); font-size: 0.813rem;">1 week ago</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.75rem;">Health Score:
+                        85/100</p>
+                    <button class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.875rem;">View
+                        Details</button>
+                </div>
+
+                <div style="border-left: 3px solid var(--accent-blue); padding-left: 1.5rem; position: relative;">
+                    <div
+                        style="position: absolute; left: -9px; top: 0; width: 14px; height: 14px; background: var(--accent-blue); border-radius: 50%; border: 3px solid var(--bg-card);">
+                    </div>
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                        <h4>Initial Baseline Scan</h4>
+                        <span style="color: var(--text-muted); font-size: 0.813rem;">2 weeks ago</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.75rem;">Health Score:
+                        82/100</p>
+                    <button class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.875rem;">View
+                        Details</button>
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <!-- Settings Section -->
+        <div id="settings-section" class="section">
+            <div class="header-section" style="margin-bottom: 2rem;">
+                <div>
+                    <h2>Account Settings</h2>
+                    <p class="subtitle" style="color: var(--text-secondary);">Manage your profile and preferences</p>
+                </div>
+            </div>
+
+            <div class="dashboard-grid" style="grid-template-columns: 1fr; max-width: 800px; margin: 0 auto;">
+                <!-- Profile Card -->
+                <div class="card">
+                    <div class="card-header" style="margin-bottom: 2rem;">
+                        <h3 style="font-size: 1.25rem;">Profile Information</h3>
+                    </div>
+
+                    <div style="display: flex; gap: 3rem; align-items: start; flex-wrap: wrap;">
+                        <!-- Avatar Upload -->
+                        <div style="text-align: center; flex-shrink: 0; width: 100%; max-width: 150px; margin: 0 auto;">
+                            <div class="profile-upload-container"
+                                style="position: relative; width: 150px; height: 150px; margin: 0 auto 1rem;">
+                                <div id="settingsAvatarPreview" class="user-avatar"
+                                    style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); color: white; border-radius: 50%;">
+                                    <svg width="64" height="64" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z">
+                                        </path>
+                                    </svg>
+                                </div>
+                                <img id="settingsAvatarImg" src=""
+                                    style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; position: absolute; top:0; left:0; display: none;">
+                                <button onclick="document.getElementById('avatarUpload').click()"
+                                    style="position: absolute; bottom: 0; right: 0; background: var(--accent-secondary); color: white; border: 2px solid var(--bg-card); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z">
+                                        </path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    </svg>
+                                </button>
+                                <input type="file" id="avatarUpload" hidden accept="image/*">
+                            </div>
+                            <p style="font-size: 0.8rem; color: var(--text-secondary);">Allowed: JPG, PNG</p>
+                        </div>
+
+                        <!-- Info Form -->
+                        <form id="profileForm" style="flex: 1; min-width: 250px;">
+                            <div class="form-group" style="margin-bottom: 1.5rem;">
+                                <label
+                                    style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-weight: 500;">User
+                                    ID</label>
+                                <div style="position: relative;">
+                                    <input type="text" id="settingsUserId" readonly class="form-input"
+                                        style="width: 100%; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-muted); font-family: monospace; font-size: 0.875rem;">
+                                    <button type="button"
+                                        onclick="navigator.clipboard.writeText(document.getElementById('settingsUserId').value); showNotification('ID copied!', 'success')"
+                                        style="position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--text-secondary); cursor: pointer; padding: 0.25rem;">
+                                        <svg width="18" height="18" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z">
+                                            </path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 1.5rem;">
+                                <label
+                                    style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-weight: 500;">Full
+                                    Name</label>
+                                <input type="text" id="settingsName"
+                                    style="width: 100%; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-primary); transition: all 0.2s;"
+                                    onfocus="this.style.borderColor='var(--accent-primary)'"
+                                    onblur="this.style.borderColor='var(--border-color)'">
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 1.5rem;">
+                                <label
+                                    style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-weight: 500;">Email</label>
+                                <input type="email" id="settingsEmail" disabled
+                                    style="width: 100%; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-muted); opacity: 0.8;">
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 2rem;">
+                                <label
+                                    style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-weight: 500;">Phone
+                                    (Optional)</label>
+                                <input type="tel" id="settingsPhone"
+                                    style="width: 100%; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-primary); transition: all 0.2s;"
+                                    onfocus="this.style.borderColor='var(--accent-primary)'"
+                                    onblur="this.style.borderColor='var(--border-color)'">
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                                Save Changes
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/dashboard.js?v=100"></script>
+    <script>
+        // Initialize Charts
+        const ctx1 = document.getElementById('trendChart')?.getContext('2d');
+        if (ctx1) {
+            new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: ['Jan 26', 'Jan 27', 'Jan 28', 'Jan 29', 'Jan 30', 'Jan 31', 'Feb 1'],
+                    datasets: [{
+                        label: 'Health Score',
+                        data: [82, 84, 83, 85, 86, 85, 87],
+                        borderColor: '#667EEA',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 75,
+                            max: 95,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#64748B' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#64748B' }
+                        }
+                    }
+                }
+            });
+        }
+
+        const ctx2 = document.getElementById('radarChart')?.getContext('2d');
+        if (ctx2) {
+            new Chart(ctx2, {
+                type: 'radar',
+                data: {
+                    labels: ['Hydration', 'Texture', 'Radiance', 'Elasticity', 'Pigmentation', 'Pores'],
+                    datasets: [{
+                        label: 'Current',
+                        data: [72, 85, 78, 82, 75, 80],
+                        borderColor: '#EC4899',
+                        backgroundColor: 'rgba(236, 72, 153, 0.2)',
+                        pointBackgroundColor: '#EC4899'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#64748B', stepSize: 20 },
+                            pointLabels: { color: '#94A3B8', font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Navigation
+
+
+
+    </script>
+</body>
+
+</html>
